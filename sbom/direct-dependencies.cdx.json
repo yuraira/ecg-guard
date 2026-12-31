@@ -330,15 +330,24 @@
       ]
     },
     {
-      "ref": "pkg:pypi/torch@2.12.1%2Bcu130",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:pypi/wfdb@4.3.1",
       "dependsOn": [
         "pkg:pypi/matplotlib@3.11.1",
         "pkg:pypi/numpy@2.5.1",
         "pkg:pypi/pandas@3.0.5"
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "dependencies": [
+        "pkg:pypi/matplotlib@3.11.1",
+        "pkg:pypi/pandas@3.0.5",
+        "pkg:pypi/scikit-learn@1.9.0",
+        "pkg:pypi/streamlit@1.60.0",
+        "pkg:pypi/torch@2.12.1%2Bcu130",
+        "pkg:pypi/wfdb@4.3.1"
       ]
     }
   ]
