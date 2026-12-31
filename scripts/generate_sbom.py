@@ -57,11 +57,12 @@ def collect_distributions(
 ) -> tuple[metadata.Distribution, dict[str, metadata.Distribution]]:
     """Collect the root's direct or complete reachable dependency closure."""
     root = metadata.distribution(root_name)
+    application_name = distribution_name(root)
     collected: dict[str, metadata.Distribution] = {}
     pending = active_requirements(root)
     while pending:
         name = pending.pop(0)
-        if name in collected:
+        if name == application_name or name in collected:
             continue
         try:
             distribution = metadata.distribution(name)
@@ -187,6 +188,8 @@ def create_bom(
             "dependsOn": sorted(root_dependencies),
         }
     )
+    # A package can depend on the application already listed in metadata.
+    reference_by_name[distribution_name(root)] = str(root_component["bom-ref"])
     for name in sorted(distributions):
         dependency_entries.append(
             {
