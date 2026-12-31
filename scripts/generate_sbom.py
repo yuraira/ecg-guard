@@ -187,20 +187,21 @@ def create_bom(
             "dependsOn": sorted(root_dependencies),
         }
     )
-    for name in sorted(distributions):
-        dependency_entries.append(
-            {
-                "ref": reference_by_name[name],
-                "dependsOn": sorted(
-                    reference_by_name[dependency]
-                    for dependency in active_requirements(distributions[name])
-                    if dependency in reference_by_name
-                ),
-            }
-        )
+    if not direct_only:
+        for name in sorted(distributions):
+            dependency_entries.append(
+                {
+                    "ref": reference_by_name[name],
+                    "dependsOn": sorted(
+                        reference_by_name[dependency]
+                        for dependency in active_requirements(distributions[name])
+                        if dependency in reference_by_name
+                    ),
+                }
+            )
 
     serial = uuid.uuid5(uuid.NAMESPACE_URL, "\n".join(sorted(references)))
-    return {
+    bom: dict[str, object] = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
         "serialNumber": f"urn:uuid:{serial}",
@@ -227,6 +228,18 @@ def create_bom(
         "components": components,
         "dependencies": dependency_entries,
     }
+    if direct_only:
+        # CycloneDX reads an empty dependsOn as "has no dependencies". The direct
+        # packages were not traversed, so keep them out of the graph and say so.
+        bom["compositions"] = [
+            {
+                "aggregate": "incomplete",
+                "dependencies": [
+                    str(component["bom-ref"]) for component in components
+                ],
+            }
+        ]
+    return bom
 
 
 def parse_args() -> argparse.Namespace:
