@@ -31,17 +31,18 @@ def installed(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def test_direct_only_marks_untraversed_dependencies_incomplete(
+def test_direct_only_marks_missing_requirements_incomplete(
     installed: None,
 ) -> None:
     bom = generate_sbom.create_bom("app", direct_only=True)
-    direct = ["pkg:pypi/framework@2.0", "pkg:pypi/leaf@4.0"]
+    framework, leaf = "pkg:pypi/framework@2.0", "pkg:pypi/leaf@4.0"
 
     assert bom["dependencies"] == [
-        {"ref": "pkg:pypi/app@1.0", "dependsOn": direct},
+        {"ref": "pkg:pypi/app@1.0", "dependsOn": [framework, leaf]},
+        {"ref": leaf, "dependsOn": []},
     ]
     assert bom["compositions"] == [
-        {"aggregate": "incomplete", "dependencies": direct},
+        {"aggregate": "incomplete", "dependencies": [framework]},
     ]
 
 

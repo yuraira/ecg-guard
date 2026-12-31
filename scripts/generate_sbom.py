@@ -187,18 +187,34 @@ def create_bom(
             "dependsOn": sorted(root_dependencies),
         }
     )
-    if not direct_only:
-        for name in sorted(distributions):
-            dependency_entries.append(
-                {
-                    "ref": reference_by_name[name],
-                    "dependsOn": sorted(
-                        reference_by_name[dependency]
-                        for dependency in active_requirements(distributions[name])
-                        if dependency in reference_by_name
-                    ),
-                }
-            )
+    for name in sorted(distributions):
+        dependency_entries.append(
+            {
+                "ref": reference_by_name[name],
+                "dependsOn": sorted(
+                    reference_by_name[dependency]
+                    for dependency in active_requirements(distributions[name])
+                    if dependency in reference_by_name
+                ),
+            }
+        )
+
+    # Direct-only mode does not collect what the direct packages require. CycloneDX
+    # reads an empty dependsOn as "has no dependencies", so leave such entries out
+    # and mark every package with missing requirements as incomplete.
+    incomplete = sorted(
+        reference_by_name[name]
+        for name, distribution in distributions.items()
+        if any(
+            dependency not in reference_by_name
+            for dependency in active_requirements(distribution)
+        )
+    )
+    dependency_entries = [
+        entry
+        for entry in dependency_entries
+        if entry["dependsOn"] or entry["ref"] not in incomplete
+    ]
 
     serial = uuid.uuid5(uuid.NAMESPACE_URL, "\n".join(sorted(references)))
     bom: dict[str, object] = {
@@ -228,16 +244,9 @@ def create_bom(
         "components": components,
         "dependencies": dependency_entries,
     }
-    if direct_only:
-        # CycloneDX reads an empty dependsOn as "has no dependencies". The direct
-        # packages were not traversed, so keep them out of the graph and say so.
+    if incomplete:
         bom["compositions"] = [
-            {
-                "aggregate": "incomplete",
-                "dependencies": [
-                    str(component["bom-ref"]) for component in components
-                ],
-            }
+            {"aggregate": "incomplete", "dependencies": incomplete}
         ]
     return bom
 
